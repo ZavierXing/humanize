@@ -425,10 +425,10 @@ class Epics:
     def chat(self, said: str) -> Path | None:
         return self.kept.get(said)
 
-    def read(self, epic: Path) -> Any:
+    def read(self, epic: Path, *, strict: bool = False) -> Any:
         from types import SimpleNamespace
 
-        del epic
+        del epic, strict
         return SimpleNamespace(
             agents=[SimpleNamespace(spec="claude/opus:high")], permission="read-only"
         )
