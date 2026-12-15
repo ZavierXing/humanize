@@ -111,7 +111,8 @@ as the service *install* writes.
 	written.
 
 *1*
-	A refusal; or *serve* whose network connector ended by itself.
+	A refusal; *serve* where the daemon of hmz is not installed, which is said on
+	standard error; or *serve* whose network connector ended by itself.
 
 *2*
 	Usage error.
