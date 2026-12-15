@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
+import socket
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,7 +18,14 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-__all__ = ["LONGEST", "reached", "sockets"]
+__all__ = ["LINK", "LONGEST", "linked", "reached", "sockets"]
+
+#: The variable naming the socket of an Ai-chan conversation's scoped link, which its host is
+#: started with: the one way such a session reaches the daemon.
+LINK = "HUMANIZE_AICHAN_LINK"
+
+#: How long the daemon is given to take a session over that link.
+_PATIENCE = 10.0
 
 #: The longest path a Unix socket is bound or reached by, in bytes: macOS's, the shorter, so
 #: that a Humanize which works on one works on the other.
@@ -75,3 +83,26 @@ def reached(path: str | os.PathLike[str]) -> Generator[str]:
         yield str(held / "at" / whole.name)
     finally:
         shutil.rmtree(held, ignore_errors=True)
+
+
+def linked() -> socket.socket:
+    """A connection to the daemon over the scoped link :data:`LINK` names.
+
+    Never this machine's daemon in its place: a session with no link named has none.
+
+    Raises:
+      OSError: Where the variable is unset, or nothing listens there.
+    """
+    at = os.environ.get(LINK, "")
+    if not at:
+        raise OSError(f"{LINK} is unset: no scoped link to speak over")
+    one = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        one.settimeout(_PATIENCE)
+        with reached(at) as reaching:
+            one.connect(reaching)
+    except OSError:
+        one.close()
+        raise
+    one.settimeout(None)
+    return one

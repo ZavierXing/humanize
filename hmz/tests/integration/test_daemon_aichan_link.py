@@ -16,7 +16,7 @@ from unittest import mock
 import pytest
 
 from hmz.daemon.reach import Links
-from hmz.runtime.doing import aichan
+from hmz.reach import unix
 from tests.homes import rehome
 
 if TYPE_CHECKING:
@@ -57,13 +57,13 @@ def test_a_scoped_link_is_made_and_reached_under_a_long_machine_directory(
 
         # The variable names the socket where the protocol puts it, whole.
         path = Links.path("ai:0ba5471f4630")
-        assert told == {aichan.LINK: str(path)}
+        assert told == {unix.LINK: str(path)}
         assert len(str(path).encode()) > 108
         assert path.is_socket()
         assert path.stat().st_mode & 0o777 == 0o600
 
-        monkeypatch.setenv(aichan.LINK, told[aichan.LINK])
-        aichan.linked().close()
+        monkeypatch.setenv(unix.LINK, told[unix.LINK])
+        unix.linked().close()
         assert admitted.wait(10)
     finally:
         links.close()

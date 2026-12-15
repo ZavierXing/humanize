@@ -13,6 +13,7 @@ import pydantic
 import pytest
 
 from hmz.flows import Access, HarnessSandboxed
+from hmz.reach import unix
 from hmz.runtime.doing import aichan
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ class Refused(Exception):  # noqa: N818 -- the client's refusal, as it is named
 def here(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(aichan, "machine", lambda: MACHINE)
-    monkeypatch.setenv(aichan.LINK, "/tmp/humanize-1/ai-1.sock")
+    monkeypatch.setenv(unix.LINK, "/tmp/humanize-1/ai-1.sock")
 
 
 @pytest.fixture
@@ -147,11 +148,9 @@ def test_on_linux_landlock_alone_cannot_hold_her(
 def test_with_no_link_named_she_neither_starts_nor_reaches_the_daemon(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.delenv(aichan.LINK, raising=False)
+    monkeypatch.delenv(unix.LINK, raising=False)
     with pytest.raises(OSError, match="HUMANIZE_AICHAN_LINK is unset"):
         aichan.role(aichan.Reach(), tmp_path)
-    with pytest.raises(OSError, match="HUMANIZE_AICHAN_LINK is unset"):
-        aichan.linked()
 
 
 # ---------------------------------------------------------------------------- her tools
