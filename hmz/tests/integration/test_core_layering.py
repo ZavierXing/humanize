@@ -283,6 +283,8 @@ HANDOFFS: frozenset[tuple[str, str]] = frozenset(
         ("hmz.flows.engine", "hmz.runtime.flowing.engine"),
         # A role given as a driver object: a private daemon, in the program's own process.
         ("hmz.sdk.running", "hmz.daemon.faking"),
+        # A flow made in this process: where it was loaded from, and the entry point it is.
+        ("hmz.sdk.running", "hmz.runtime.flowing.loading"),
     }
 )
 
@@ -323,12 +325,10 @@ EDGES: dict[str, set[str]] = {
         "hmz.runtime.flowing",
         "hmz.runtime.flowing.fakes",
         "hmz.runtime.flowing.pooling",
-        # A flow handed over as an object or a module: loaded, checked, and its `hmz.toml`
-        # found beside it.
+        # `fakes.run_fake`, handed a module or refused: the flow loaded out of a module, and
+        # checked as the engine checks one.
         "hmz.runtime.flowing.engine",
-        "hmz.runtime.flowing.finding",
         "hmz.runtime.flowing.loading",
-        "hmz.runtime.flowing.manifest",
         # `Client.local(kind="ai-chan")`: Ai-chan's scoped link.
         "hmz.runtime.doing.aichan",
     },
