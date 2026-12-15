@@ -130,7 +130,7 @@ class Hmz:
         """
 
     def read(self, argv: list[str]) -> Line:
-        """Parse `argv` as the options and task of `hmz exec` (see `hmz-exec(1)`).
+        """Parse `argv` as the options and task of `hmz run` (see `hmz-run(1)`).
 
         Imports no flow. Help writes to stdout and raises `SystemExit(0)`; an invalid
         line writes usage and the error to stderr and raises `SystemExit(2)`.

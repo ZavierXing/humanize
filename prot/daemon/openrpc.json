@@ -5686,7 +5686,7 @@
     {
       "name": "flows.get",
       "summary": "What a flow declares.",
-      "description": "What the flow declares: name, ref (id:key), description (the entry point's name and description in hmz.toml over the flow function's), resumable, resumes, agents, envs (environment roles, then pool roles; each with gpu_memory, the least memory of each GPU in bytes, 0 for none, and capabilities, the environment mixins it asks for by class name, sorted), params (JSON Schema) and remembered. A bare name is the nearest flow on offer of that id, as hmz exec finds it; a name not on offer, or without :key for a flow of several entry points, is 404; never loads a flow by path or repository.",
+      "description": "What the flow declares: name, ref (id:key), description (the entry point's name and description in hmz.toml over the flow function's), resumable, resumes, agents, envs (environment roles, then pool roles; each with gpu_memory, the least memory of each GPU in bytes, 0 for none, and capabilities, the environment mixins it asks for by class name, sorted), params (JSON Schema) and remembered. A bare name is the nearest flow on offer of that id, as hmz run finds it; a name not on offer, or without :key for a flow of several entry points, is 404; never loads a flow by path or repository.",
       "paramStructure": "by-name",
       "params": [
         {
@@ -6094,7 +6094,7 @@
     {
       "name": "flows.params",
       "summary": "Check what a flow is set up with against its own params class.",
-      "description": "Reads params through the flow's own params class, its validators and all, as hmz exec -p does, starting nothing and writing nothing. Answers params as the class writes them back. Refused 400 with the first error, as `<field>: <message>` or the message alone for one of the whole; 404 for a flow not on offer or that will not load, as flows.get. Names the flow as flows.get does.",
+      "description": "Reads params through the flow's own params class, its validators and all, as hmz run -p does, starting nothing and writing nothing. Answers params as the class writes them back. Refused 400 with the first error, as `<field>: <message>` or the message alone for one of the whole; 404 for a flow not on offer or that will not load, as flows.get. Names the flow as flows.get does.",
       "paramStructure": "by-name",
       "params": [
         {
