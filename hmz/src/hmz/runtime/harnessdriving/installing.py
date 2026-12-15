@@ -118,10 +118,14 @@ def remove(said: str) -> bool:
       ValueError: For one that is this project's or built in, which is not installed.
       OSError: If it will not go.
     """
-    copies = installed(said)
+    copies = [at for at in installed(said) if at.parent == user()]
     if not copies:
         found = harnesses().find(said)
-        if found is not None and found.installed is None:
+        if (
+            found is not None
+            and found.installed is None
+            and found.origin != "flowverse"
+        ):
             raise ValueError(
                 f"{said} is {_whose(found)}, not installed: it cannot be removed here"
             )
