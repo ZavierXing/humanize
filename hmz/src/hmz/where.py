@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "HOSTS",
+    "INGRESS",
     "LOCK",
     "LOG",
     "RECORD",
@@ -64,6 +65,11 @@ HOSTS = "hosts"
 
 #: The socket a frontend reaches the runs through, inside the daemon's directory.
 SOCKET = "daemon.sock"
+
+#: The socket beside it that the network connector carries each client of an untrusted carrier
+#: to: the connector's handshake first, then the client's TLS, which the daemon completes itself.
+#: Nothing that comes over it is trusted.
+INGRESS = "ingress.sock"
 
 #: What is written down about the daemon there: which process, since when, of which protocol.
 RECORD = "daemon.json"
@@ -218,8 +224,8 @@ def chat(kind: str = "chat") -> str:
 
 
 @contextlib.contextmanager
-def reached(where: Path) -> Generator[str]:
-    """The socket in one daemon's directory, spelled short enough to be a socket address.
+def reached(where: Path, name: str = SOCKET) -> Generator[str]:
+    """A socket in one daemon's directory, spelled short enough to be a socket address.
 
     A Unix socket is reached by a path of about a hundred bytes, whole, and a project under a
     deep home directory is longer than that. Standing in the directory and naming the socket
@@ -227,6 +233,7 @@ def reached(where: Path) -> Generator[str]:
 
     Args:
       where: The daemon's own directory.
+      name: Which of its sockets: :data:`SOCKET`, or :data:`INGRESS`.
 
     Yields:
       The socket, as it is to be bound or connected -- the whole path where that fits, and
@@ -246,7 +253,7 @@ def reached(where: Path) -> Generator[str]:
       the quiet version, a run left standing somewhere it was never asked to run and no line
       anywhere saying so.
     """
-    whole = where / SOCKET
+    whole = where / name
     if len(str(whole).encode()) <= _LONGEST:
         yield str(whole)
         return
@@ -257,7 +264,7 @@ def reached(where: Path) -> Generator[str]:
         # cost is putting a process back where it already is when the move itself failed,
         # which is one syscall and never wrong.
         os.chdir(where)
-        yield SOCKET
+        yield name
     finally:
         try:
             os.chdir(was)
