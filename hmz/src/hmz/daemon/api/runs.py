@@ -471,6 +471,7 @@ def row(
         "began": ran.began,
         "ended": ran.ended,
         "how": how,
+        "error": ran.error,
         "agents": [
             {"name": one.name or one.agent, "role": one.agent, "runs": one.spec}
             for one in ran.agents

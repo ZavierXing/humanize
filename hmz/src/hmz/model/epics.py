@@ -216,6 +216,8 @@ class Ran(NamedTuple):
       adopted: The session of a harness's own a chat was made from, as `<harness>:<id>`, or
         "".
       updated: When its record was last written.
+      error: The exception class of the flow API it ended with, by name -- the limit a
+        budget ran out of, a harness that was throttled -- or "" for none.
     """
 
     at: Path
@@ -251,6 +253,7 @@ class Ran(NamedTuple):
     forked: str = ""
     adopted: str = ""
     updated: str = ""
+    error: str = ""
 
     @property
     def chat(self) -> bool:
