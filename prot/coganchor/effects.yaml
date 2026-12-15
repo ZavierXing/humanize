@@ -86,16 +86,16 @@ filesystem:
     - ${TMPDIR}/hmz-{uid}/anchor.sock
     - ${XDG_RUNTIME_DIR}/hmz/cog.sock  # the shared cog's, mode 0600
     - ${TMPDIR}/hmz-{uid}/cog.sock
-    - ${XDG_RUNTIME_DIR}/hmz-ssh-{uid}/
+    - ${XDG_RUNTIME_DIR}/hmz-ssh-{uid}/  # the shared ssh connections'; each of the three is also made, mode 0700, to keep a fenced program from them: as a non-open bubblewrap or Seatbelt fence is put up, and as bubblewrap's probe of whether it can hold a fence mounts what it would (`fits`)
     - ${TMPDIR}/hmz-ssh-{uid}/
     - /tmp/hmz-ssh-{uid}/  # where the paths above are too long for a control socket
-    - ${TMPDIR}/hmz.*/  # staged credentials, Linux; the directory of a turn with `--callbacks`; mode 0700
-    - ${TMPDIR}/hmz.*/coganchor  # in a turn's directory: a link to this program
-    - "${TMPDIR}/hmz.*/{client:cli}"  # in a turn's directory: a program `--cli` names, mode 0700
-    - ${TMPDIR}/hmz.*/said.cjs  # in a turn's directory: the preload `--preload` names
-    - /tmp/hmz.*/  # a native turn's directory on the target, where ${TMPDIR} leaves no room for its socket
-    - /tmp/hmz.*/*  # what it holds, as above
-    - ${TMPDIR}/hmz.*/s  # a native turn's directory on the target: its relay's socket
+    - ${XDG_RUNTIME_DIR}/hmz/tmp/  # where the directory of a turn with `--callbacks` is made, here or on a native turn's target; mode 0700
+    - ${TMPDIR}/hmz-{uid}/tmp/
+    - ${XDG_RUNTIME_DIR}/hmz/tmp/*/  # the directory of a turn with `--callbacks`, mode 0700
+    - ${TMPDIR}/hmz-{uid}/tmp/*/
+    - ${XDG_RUNTIME_DIR}/hmz/tmp/*/*  # in a turn's directory: `coganchor`, a link to this program; a program `--cli` names, mode 0700; the preload `--preload` names; and `s`, its callback socket, the cog's or on a native turn's target its relay's
+    - ${TMPDIR}/hmz-{uid}/tmp/*/*
+    - ${TMPDIR}/hmz.*/  # staged credentials, Linux; mode 0700
     - ${TMPDIR}/hmz.*/*  # a staged copy of a `--map` credential, mode 0600
     - "{fence:tmp}/hmz.*/"  # the same, inside a fence: under its scratch
     - "{fence:tmp}/hmz.*/*"
@@ -131,8 +131,9 @@ filesystem:
     - /tmp/hmz-mirrors/**
     - /tmp/hmz-mirrors-*/**
     - "{target:mirrors}/**"
-    - ${TMPDIR}/hmz.*/  # staged credentials; the directory of a turn with `--callbacks`, with everything in it, as the turn ends
-    - /tmp/hmz.*/  # a native turn's directory on the target, as its relay ends
+    - ${TMPDIR}/hmz.*/  # staged credentials, as the turn ends
+    - ${XDG_RUNTIME_DIR}/hmz/tmp/*/  # the directory of a turn with `--callbacks`, with everything in it, as the turn or its relay ends; one left behind, by the next turn's
+    - ${TMPDIR}/hmz-{uid}/tmp/*/
     - "{fence:tmp}/hmz.*/"  # the staged credentials of a fenced turn, as it ends
     - ${TMPDIR}/hmz.*/v2  # a virtual home of MiniMax Code's: the link to the real home's runtime state, replaced by a directory of the home's own
     - ${TMPDIR}/hmz.*/v2/migration/migration.lock*  # the same: a migration lock copied in with the migrations
@@ -174,8 +175,8 @@ network:
     - unix://${XDG_RUNTIME_DIR}/hmz/cog.sock  # `cog --listen`, the user's shared cog of a machine
     - unix://${TMPDIR}/hmz-{uid}/cog.sock
     - unix://{arg:listen}
-    - unix://${TMPDIR}/hmz.*/s  # `internal relay`, a native turn's callbacks on the target
-    - unix:///tmp/hmz.*/s
+    - unix://${XDG_RUNTIME_DIR}/hmz/tmp/*/s  # a turn's callbacks: the cog, on the socket of the turn's directory; `internal relay`, on a native turn's target
+    - unix://${TMPDIR}/hmz-{uid}/tmp/*/s
     - udp://*:*  # a p2p carrier's ICE host candidates
     - unix://{fence:relay}/out-*.sock  # a fence under bubblewrap that cuts the network
     - unix://{fence:relay}/in-*.sock
@@ -276,9 +277,7 @@ subprocess:
     - "${SHELL}"  # --native probes the target's login PATH with -lc, or csh/tcsh -l reading a command
   ipc:
     - unix://{arg:socket}
-    - unix://{env:HMZ_CALLBACK}  # `internal tools|hook|cli` and the preload, the cog's (or a native turn's relay's) socket a callback connection is made to
-    - unix://${XDG_RUNTIME_DIR}/hmz/cog.sock  # the cog, connecting each connection a native turn's relay carried to its own socket
-    - unix://${TMPDIR}/hmz-{uid}/cog.sock
+    - unix://{env:HMZ_CALLBACK}  # `internal tools|hook|cli` and the preload, the turn's socket (on a native turn's target, its relay's) a callback connection is made to
     - stdio:{exec}  # `internal relay`, its frames carried over the streams of a command of the turn's
     - stdio:{ssh,docker,container,srun,exec}  # `attach cog`, `attach anchor` (or `anchor --control stdio`) on a machine
     - stdio:coganchor  # `attach cog` and `attach anchor` on this machine, and what they read from the node they start

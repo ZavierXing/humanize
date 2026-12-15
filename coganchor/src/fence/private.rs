@@ -107,7 +107,7 @@ fn machine_root(path: &Path, active: bool) -> bool {
 
 /// The cog, this turn and a simultaneous login or cron job can each
 /// have a different runtime directory.
-fn machines() -> BTreeSet<PathBuf> {
+pub(crate) fn machines() -> BTreeSet<PathBuf> {
     let uid = nix::unistd::getuid().as_raw();
     let mut found = BTreeSet::new();
     let current = road::machine_path();
