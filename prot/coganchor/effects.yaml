@@ -24,6 +24,9 @@ filesystem:
     - /proc/self/status  # verify PID numbering before supervision or a callback's ancestor search
     - /proc/*/environ  # `internal tools|hook|cli`, Linux: HMZ_CALLBACK of the nearest process above that has it
     - /proc/*/stat  # the same: each process's parent
+    - ${XDG_RUNTIME_DIR}/hmz-ssh-{uid}/  # the ssh control directory: whether it is this user's alone, before a control socket goes in it
+    - ${TMPDIR}/hmz-ssh-{uid}/  # the same
+    - /tmp/hmz-ssh-{uid}/  # the same
   write:
     - ${XDG_STATE_HOME}/hmz/shadows/*.json
     - ${XDG_STATE_HOME}/hmz/shadows/*.journal
