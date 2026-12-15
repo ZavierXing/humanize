@@ -109,7 +109,6 @@ if TYPE_CHECKING:
     from textual.widgets.button import ButtonVariant
 
     from hmz.coganchor.agents import AgentBase
-    from hmz.daemon import Hmz
     from hmz.model.epics import Ran
     from hmz.model.flows import AgentRole, Declaration, EnvRole
     from hmz.model.machines import Runtime
@@ -173,7 +172,6 @@ __all__ = [
     "ai_scope",
     "asks",
     "budget_from",
-    "budget_of",
     "called",
     "catalogued",
     "chatting",
@@ -2581,28 +2579,6 @@ def spent(budget: Budget) -> str:
     )
 
 
-def budget_of(flow: str) -> Budget | None:
-    """What a run of one flow here was last set to be allowed to spend.
-
-    Args:
-      flow: The flow.
-
-    Returns:
-      The budget, as this machine's daemon says the workspace last set it, or None for a
-      flow nobody has set one for here. A flow the daemon says nothing of -- one named by
-      its path, which `flows.get` never loads, or one that will not load -- is read where
-      the workspace keeps it. What was written down is read back rather than trusted, so a
-      settings file somebody edited by hand into something that is not a budget is one that
-      asks again.
-    """
-    said = declaration(flow)
-    return budget_from(
-        _hmz().settings.budget(flow)
-        if isinstance(said, str)
-        else (said.remembered or {}).get("budget")
-    )
-
-
 def budget_from(kept: object) -> Budget | None:
     """A budget as it was written down, read back rather than trusted.
 
@@ -4219,17 +4195,6 @@ class Acts(Picks):
     def nothing(self) -> str:
         """That there is nothing to do with it, where there is not."""
         return "" if self._offers else t("no actions")
-
-
-def _hmz() -> Hmz:
-    """Humanize, as the one object every sheet reaches a store through.
-
-    Made where it is wanted rather than held: it costs nothing until something is asked of
-    it, and a sheet that reads a store twice reads the same store both times.
-    """
-    from hmz.daemon import Hmz
-
-    return Hmz()
 
 
 #: What a daemon that was not reached, or that refused what it was asked, raises.

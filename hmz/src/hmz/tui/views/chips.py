@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, cast
 
 from rich.markup import escape
@@ -177,7 +178,7 @@ def _humanize(app: Humanize) -> Desk:
 
     return Desk(
         calls,
-        str(app.hmz.workspace),
+        str(Path.cwd()),
         app.chat_followed,
         app.follows_chat,
         app.action_clear,

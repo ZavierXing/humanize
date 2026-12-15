@@ -1035,7 +1035,7 @@ def _made(app: App[None]) -> Side:
             asks=host._asks,
             daemon=daemon,
             workspace=lambda: (
-                host._afar[1] if host._afar is not None else str(host.hmz.workspace)
+                host._afar[1] if host._afar is not None else str(Path.cwd())
             ),
             faces=lambda: list(host._faces.items()) if epic() else [],
             face=lambda hashed: host._link.asked(

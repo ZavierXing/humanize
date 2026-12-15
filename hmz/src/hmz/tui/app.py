@@ -80,7 +80,7 @@ from .asking import Asks, blocks, fields, summary
 from .chats import Resumes
 from .complete import Command, flow_names, hinted, offered, tagged
 from .envs import Reach, opens_env, used
-from .flows import INSTALLED, VERSES, Flows, Lists
+from .flows import INSTALLED, VERSES, Flows, Lists, Shelf
 from .followed import Followed
 from .history import History
 from .keyboard import reads_long_reports
@@ -369,6 +369,26 @@ _CHAT_NAMED = frozenset(
 def _prefer_of(kept: Mapping[str, Any]) -> Prefer:
     """What `$<name>` in a chat prefers, as `settings.get` answered: `native` unless `flow`."""
     return "flow" if kept.get("prefer") == "flow" else "native"
+
+
+def _still_there(chosen: list[str]) -> None:
+    """Drops from the backup targets chosen on `/flow` those taken away since, in place.
+
+    On the thread that asks the runs, just before the start that names them: a target taken
+    away on `/settings` since it was chosen is one an epic can no longer go to, rather than a
+    reason to refuse starting one. Where this machine's daemon does not say which there are,
+    every one chosen is kept, for the start to say what is wrong with it.
+
+    Args:
+      chosen: The targets the start names, by name.
+    """
+    from .stored import targets
+
+    try:
+        there = set(targets())
+    except _UNREACHED:
+        return
+    chosen[:] = [one for one in chosen if one in there]
 
 
 def _by_path(flow: str) -> bool:
@@ -1347,7 +1367,8 @@ class Humanize(App[None]):
         self._linked_ai: dict[str, Any] | None = None
         #: Requests waiting to be asked, in order, on the one thread that asks them: a line
         #: typed twice is two lines in the order they were typed -- and moving to another host
-        #: is one of them, so that what is asked after it is asked of that one.
+        #: is one of them, so that what is asked after it is asked of that one, as is reading
+        #: which backup targets a start may still name, just before the start names them.
         self._requests: queue.SimpleQueue[
             tuple[
                 dict[str, Any],
@@ -1452,11 +1473,10 @@ class Humanize(App[None]):
         #: has, as the web keeps its badge: said once in the transcript is said to whoever
         #: was looking then.
         self._updates = 0
-        #: Humanize, as the one object what the interface reads and writes on this machine
-        #: goes through: the flows there are, the agents and accounts they run as, the runs
-        #: already made here. Reached through the daemon, as the interface reaches everything
-        #: of the runtime; the runs themselves are asked of through the link instead. A
-        #: command line holds the same object, reached the short way.
+        #: Humanize in this process, for what no daemon is asked yet: how a flow named by its
+        #: path is set up here, which no daemon loads, and the backup targets a resumed
+        #: epic's flow was set up with. Everything else this interface reads and writes is
+        #: this machine's daemon's, or the daemon it follows.
         self.hmz = Hmz()
         #: Whether the working of each turn is shown, as this machine keeps it.
         self._details = self._opened_on.get("details") is True
@@ -1577,7 +1597,7 @@ class Humanize(App[None]):
 
     def _kept_here(self) -> dict[str, Any]:
         """What this machine's daemon has written down for this workspace: `settings.get`."""
-        return kept_here(str(self.hmz.workspace))
+        return kept_here(str(Path.cwd()))
 
     def _chat_agent(
         self,
@@ -1909,9 +1929,7 @@ class Humanize(App[None]):
             return remote(remotes(), afar[0], afar[1], slot, figures=True)
         from hmz.reach.local import attach
 
-        return attach(
-            "tui", workspace=there or self.hmz.workspace, slot=slot, figures=True
-        )
+        return attach("tui", workspace=there or Path.cwd(), slot=slot, figures=True)
 
     def leaves_afar(self) -> bool:
         """Comes back from an epic followed on another daemon, for esc: to its list of epics.
@@ -4309,7 +4327,7 @@ class Humanize(App[None]):
         asked = await self.push_screen_wait(
             AiChanNew(
                 nouses,
-                workspace=str(self.hmz.workspace),
+                workspace=str(Path.cwd()),
                 # The epic going or last on this directory's host, where it follows one of
                 # this machine's: a scope names an epic of this daemon.
                 epic=self._epic_now if self._ai is None and self._afar is None else "",
@@ -4590,7 +4608,7 @@ class Humanize(App[None]):
         """Asks every request put in, in order, until the interface goes: the one thread."""
         while (asked := self._requests.get()) is not None:
             if callable(asked):
-                asked()  # moving to another host, before whatever is asked of it
+                asked()
                 continue
             request, answered, refused, hushed, failed = asked
             try:
@@ -4626,7 +4644,7 @@ class Humanize(App[None]):
         if method in _CHAT_NAMED:
             return _chats(None, method, said)
         afar = None if method in ("chat.list", *_HARNESSED) else self._afar
-        workspace = afar[1] if afar is not None else str(self.hmz.workspace)
+        workspace = afar[1] if afar is not None else str(Path.cwd())
         return _chats(afar, method, {"workspace": workspace, **said})
 
     @work
@@ -4787,17 +4805,24 @@ class Humanize(App[None]):
         path = "/" in named and await asyncio.to_thread(
             lambda: Path(named).expanduser().exists()
         )
-        if not path and not any(one.name == named for one in self.hmz.flows.all()):
+        # The flows on offer, as this machine's daemon lists them, off the screen's thread:
+        # one not reached is said so, and nothing is chosen.
+        shelf = Shelf(workspace=str(Path.cwd()))
+        offered = () if path else await asyncio.to_thread(shelf.all)
+        if shelf.failed:
+            self.show(f"hmz: {escape(shelf.failed)}", "red")
+            return
+        if not path and named not in {one.name for one in offered}:
             # Said the way `/nosuchcommand` is: the sigil was meant, and the name after it is
             # the half to correct. A path is not one of the answers -- it would swallow the
             # prose after it -- so `/flow` is where a flow of your own by path is reached.
-            from hmz.model.verses import renamed
+            from hmz.model.verses import MINE, OFFICIAL, renamed
 
             # And a name said the way it was before the `@` is told what it is now, as `-f`
-            # tells it.
-            there = await asyncio.to_thread(
-                lambda: [one.name for one in self.hmz.verses.all()]
-            )
+            # tells it: of the three flowverses always there, or of one the daemon lists.
+            there = [OFFICIAL, *MINE]
+            if "/" in named:
+                there += [one.name for one in await asyncio.to_thread(shelf.verses)]
             now, whose = renamed(named, there), named.partition("/")[0]
             said = (
                 t(
@@ -5032,7 +5057,7 @@ class Humanize(App[None]):
           **said: What it is set up with, as `flows.setup` takes it.
         """
         try:
-            await asyncio.to_thread(sets_up_here, str(self.hmz.workspace), flow, **said)
+            await asyncio.to_thread(sets_up_here, str(Path.cwd()), flow, **said)
             # What the daemon said this workspace last set the flow up with is that no longer.
             forget_declared(flow)
         except (LookupError, OSError, RuntimeError, ValueError) as why:
@@ -5117,9 +5142,7 @@ class Humanize(App[None]):
         if said is None:
             return  # asked again next time: walking away is not an answer
         try:
-            await asyncio.to_thread(
-                keeps_here, str(self.hmz.workspace), reports=said == "on"
-            )
+            await asyncio.to_thread(keeps_here, str(Path.cwd()), reports=said == "on")
         except (LookupError, OSError, RuntimeError, ValueError) as why:
             self.show(f"hmz: {escape(str(why))}", "red")
             return  # not written down, so asked again next time
@@ -6173,6 +6196,12 @@ class Humanize(App[None]):
         import json
 
         self._starting = True
+        backup = None if self._backup is None else list(self._backup)
+        if backup:
+            # Of the targets chosen on `/flow`, those taken away since are dropped from this
+            # list on the thread that asks, just before the start below carries it: the daemon
+            # says which there are, and is not waited on here.
+            self._requests.put(lambda: _still_there(backup))
         self._asks(
             "start",
             refused=self._not_started,
@@ -6197,21 +6226,10 @@ class Humanize(App[None]):
             else None,
             profile_flow=self._profile_flow,
             profile_environment=self._profile_environment,
-            backup=self._backed_up(),
+            backup=backup,
             resume=str(resume) if resume is not None else False,
         )
         self._draw()
-
-    def _backed_up(self) -> list[str] | None:
-        """The backup targets chosen on `/flow` that settings still has, or None for the defaults.
-
-        A target taken away on `/settings` since it was chosen is one an epic can no longer
-        go to, rather than a reason to refuse starting one.
-        """
-        if self._backup is None:
-            return None
-        there = {one.name for one in self.hmz.backups.targets()}
-        return [one for one in self._backup if one in there]
 
     def _not_started(self) -> None:
         """Takes a start that was refused as nothing starting, which the refusal has said."""
